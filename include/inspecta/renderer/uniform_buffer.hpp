@@ -10,11 +10,22 @@ namespace inspecta {
 class LogicalDevice;
 class PhysicalDevice;
 
+
 struct UniformBufferObject {
     alignas(16) glm::mat4 model;
     alignas(16) glm::mat4 view;
     alignas(16) glm::mat4 proj;
+
+    alignas(16) glm::vec4 lightDirection;
+    alignas(16) glm::vec4 lightColor;
+    alignas(16) glm::vec4 ambientColor;
+
+    alignas(16) glm::vec4 cameraPosition;
+
+    alignas(16) glm::vec4 materialProperties;
 };
+
+
 
 class UniformBuffer {
 public:

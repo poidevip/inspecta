@@ -189,18 +189,21 @@ void Camera::update(
 
 glm::mat4 Camera::getViewMatrix() const
 {
+    return glm::lookAt(
+        getPosition(),
+        target,
+        glm::vec3(0.0f, 0.0f, 1.0f)
+    );
+}
+
+glm::vec3 Camera::getPosition() const
+{
     const float cosPitch = std::cos(pitch);
 
-    const glm::vec3 position = target + glm::vec3(
+    return target + glm::vec3(
         distance * cosPitch * std::cos(yaw),
         distance * cosPitch * std::sin(yaw),
         distance * std::sin(pitch)
-    );
-
-    return glm::lookAt(
-        position,
-        target,
-        glm::vec3(0.0f, 0.0f, 1.0f)
     );
 }
 

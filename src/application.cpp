@@ -307,6 +307,18 @@ void Application::drawFrame()
 
     ubo.view = camera.getViewMatrix();
 
+    ubo.cameraPosition = glm::vec4(
+        camera.getPosition(),
+        1.0f
+    );
+
+    ubo.materialProperties = glm::vec4(
+        0.2f,  // Specular strength
+        24.0f,  // Shininess
+        0.0f,
+        0.0f
+    );
+
     ubo.proj = glm::perspectiveRH_ZO(
         glm::radians(45.0f),
         static_cast<float>(swapchain->getExtent().width) /
@@ -316,6 +328,25 @@ void Application::drawFrame()
     );
 
     ubo.proj[1][1] *= -1.0f;
+
+    ubo.lightDirection = glm::vec4(
+        glm::normalize(glm::vec3(-0.5f, -1.0f, -0.8f)),
+        0.0f
+    );
+
+    ubo.lightColor = glm::vec4(
+        0.85f,
+        0.82f,
+        0.75f,
+        1.0f
+    );
+
+    ubo.ambientColor = glm::vec4(
+        0.18f,
+        0.18f,
+        0.22f,
+        1.0f
+    );
 
     uniformBuffers[frame]->update(ubo);
 

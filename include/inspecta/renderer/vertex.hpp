@@ -13,17 +13,18 @@ struct Vertex {
     glm::vec3 position;
     glm::vec3 color;
     glm::vec2 texCoord;
+    glm::vec3 normal;
 
     static vk::VertexInputBindingDescription getBindingDescription()
     {
-        return vk::VertexInputBindingDescription{
+        return {
             .binding = 0,
             .stride = sizeof(Vertex),
             .inputRate = vk::VertexInputRate::eVertex
         };
     }
 
-    static std::array<vk::VertexInputAttributeDescription, 3>
+    static std::array<vk::VertexInputAttributeDescription, 4>
     getAttributeDescriptions()
     {
         return {
@@ -44,6 +45,12 @@ struct Vertex {
                 .binding = 0,
                 .format = vk::Format::eR32G32Sfloat,
                 .offset = offsetof(Vertex, texCoord)
+            },
+            vk::VertexInputAttributeDescription{
+                .location = 3,
+                .binding = 0,
+                .format = vk::Format::eR32G32B32Sfloat,
+                .offset = offsetof(Vertex, normal)
             }
         };
     }
@@ -51,4 +58,4 @@ struct Vertex {
 
 }
 
-#endif // INSPECTA_RENDERER_VERTEX_HPP
+#endif
