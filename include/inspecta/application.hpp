@@ -1,0 +1,41 @@
+#ifndef INSPECTA_APPLICATION_HPP
+#define INSPECTA_APPLICATION_HPP
+
+#include <inspecta/window.hpp>
+
+#include <memory>
+
+namespace inspecta {
+
+class Instance;
+class Surface;
+class PhysicalDevice;
+class LogicalDevice;
+
+class Application {
+    public:
+
+    Application();
+    ~Application();
+
+    Application(const Application&) = delete;
+    Application& operator=(const Application&) = delete;
+
+    void run();
+
+    private:
+
+    void initialize();
+    void mainLoop();
+
+    Window window {800, 600, "Inspecta"};
+
+    std::unique_ptr<Instance> instance;
+    std::unique_ptr<Surface> surface;
+    std::unique_ptr<PhysicalDevice> physicalDevice;
+    std::unique_ptr<LogicalDevice> logicalDevice;
+};
+
+}
+
+#endif // INSPECTA_APPLICATION_HPP

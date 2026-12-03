@@ -86,25 +86,40 @@ add_custom_target(inspecta_shaders
 # Executable
 # --------------------------------------------------
 
+
 add_executable(inspecta
     src/main.cpp
+    src/application.cpp
+    src/window.cpp
+
+    src/core/instance.cpp
+    src/core/surface.cpp
+    src/core/physical_device.cpp
+    src/core/logical_device.cpp
 )
+
+target_compile_definitions(inspecta PRIVATE
+    VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
+)
+
 
 add_dependencies(inspecta inspecta_shaders)
 
 target_include_directories(inspecta
-    PRIVATE
+    PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/include"
         "${STB_INCLUDE_DIR}"
 )
 
 target_link_libraries(inspecta
-    PRIVATE
+    PUBLIC
         Vulkan::Vulkan
         glfw
         glm::glm
         tinyobjloader::tinyobjloader
 )
+
+
 
 # --------------------------------------------------
 # Runtime assets
