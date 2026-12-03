@@ -103,6 +103,7 @@ add_executable(inspecta
     src/renderer/buffer.cpp
     src/renderer/vertex_buffer.cpp
     src/renderer/index_buffer.cpp
+    src/renderer/command_resources.cpp
 )
 
 target_compile_definitions(inspecta PRIVATE

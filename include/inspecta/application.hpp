@@ -14,6 +14,7 @@ class LogicalDevice;
 class Swapchain;
 class DepthResources;
 class GraphicsPipeline;
+class CommandResources;
 
 class Application {
     public:
@@ -40,6 +41,7 @@ class Application {
     std::unique_ptr<Swapchain> swapchain;
     std::unique_ptr<DepthResources> depthResources;
     std::unique_ptr<GraphicsPipeline> graphicsPipeline;
+    std::unique_ptr<CommandResources> commandResources;
 };
 
 }

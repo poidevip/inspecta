@@ -7,6 +7,7 @@
 #include <inspecta/renderer/swapchain.hpp>
 #include <inspecta/renderer/depth_resources.hpp>
 #include <inspecta/renderer/graphics_pipeline.hpp>
+#include <inspecta/renderer/command_resources.hpp>
 
 #include <iostream>
 #include <memory>
@@ -92,6 +93,13 @@ void Application::initialize()
     );
 
     std::cout << "Graphics pipeline created successfully!\n";
+
+    commandResources = std::make_unique<CommandResources>(
+        *logicalDevice,
+        *physicalDevice
+    );
+
+    std::cout << "Command resources created successfully!\n";
 }
 
 void Application::mainLoop()
