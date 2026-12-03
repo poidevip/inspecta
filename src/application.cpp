@@ -125,7 +125,7 @@ void Application::initialize()
 
     std::cout << "Model loaded successfully!\n";
 
-    // Texture
+    // Fallback texture
 
     texture = std::make_unique<Texture>(
         *logicalDevice,
@@ -133,7 +133,35 @@ void Application::initialize()
         "textures/viking_room.png"
     );
 
-    std::cout << "Texture loaded successfully!\n";
+    // Material textures
+
+    const auto& materials = model->getMaterials();
+
+    materialTextures.reserve(materials.size());
+    materialTexturePointers.reserve(materials.size());
+
+    for (const auto& material : materials) {
+        if (material.diffuseTexture.empty()) {
+            materialTexturePointers.push_back(texture.get());
+            continue;
+        }
+
+        auto materialTexture = std::make_unique<Texture>(
+            *logicalDevice,
+            *physicalDevice,
+            material.diffuseTexture
+        );
+
+        materialTexturePointers.push_back(
+            materialTexture.get()
+        );
+
+        materialTextures.push_back(
+            std::move(materialTexture)
+        );
+    }
+
+    std::cout << "Material textures loaded successfully!\n";
 
     // Uniform buffers
 
@@ -167,7 +195,7 @@ void Application::initialize()
         *logicalDevice,
         *graphicsPipeline,
         uniformBufferPointers,
-        *texture
+        materialTexturePointers
     );
 
     std::cout << "Descriptor resources created successfully!\n";
@@ -512,19 +540,6 @@ void Application::drawFrame()
         *graphicsPipeline->getHandle()
     );
 
-    // Bind descriptor set
-
-    const auto& descriptorSet =
-        descriptorResources->getSet(frame);
-
-    commandBuffer.bindDescriptorSets(
-        vk::PipelineBindPoint::eGraphics,
-        *graphicsPipeline->getLayout(),
-        0,
-        *descriptorSet,
-        {}
-    );
-
     // Bind vertex buffer
 
     commandBuffer.bindVertexBuffers(
@@ -541,15 +556,31 @@ void Application::drawFrame()
         vk::IndexType::eUint32
     );
 
-    // Draw model
+    // Draw each material group
 
-    commandBuffer.drawIndexed(
-        model->getIndexBuffer().getIndexCount(),
-        1,
-        0,
-        0,
-        0
-    );
+    for (const auto& group : model->getMaterialGroups()) {
+        const auto& descriptorSet =
+            descriptorResources->getSet(
+                frame,
+                group.materialIndex
+            );
+
+        commandBuffer.bindDescriptorSets(
+            vk::PipelineBindPoint::eGraphics,
+            *graphicsPipeline->getLayout(),
+            0,
+            *descriptorSet,
+            {}
+        );
+
+        commandBuffer.drawIndexed(
+            group.indexCount,
+            1,
+            group.firstIndex,
+            0,
+            0
+        );
+    }
 
     commandBuffer.endRendering();
 

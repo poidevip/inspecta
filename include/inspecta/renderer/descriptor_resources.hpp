@@ -19,15 +19,18 @@ public:
         const LogicalDevice& logicalDevice,
         const GraphicsPipeline& pipeline,
         const std::vector<UniformBuffer*>& uniformBuffers,
-        const Texture& texture
+        const std::vector<Texture*>& textures
     );
 
     const vk::raii::DescriptorSet& getSet(
-        uint32_t frame
+        uint32_t frame,
+        uint32_t material
     ) const;
 
 private:
-    vk::raii::DescriptorPool pool {nullptr};
+    vk::raii::DescriptorPool pool{nullptr};
+
+    uint32_t materialCount{0};
 
     std::vector<vk::raii::DescriptorSet> descriptorSets;
 };

@@ -60,6 +60,9 @@ class Application {
     std::chrono::steady_clock::time_point lastFrameTime {
         std::chrono::steady_clock::now()
     };
+
+    std::vector<std::unique_ptr<Texture>> materialTextures;
+    std::vector<Texture*> materialTexturePointers;
 };
 
 }

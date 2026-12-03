@@ -14,36 +14,54 @@ DescriptorResources::DescriptorResources(
     const LogicalDevice& logicalDevice,
     const GraphicsPipeline& pipeline,
     const std::vector<UniformBuffer*>& uniformBuffers,
-    const Texture& texture
+    const std::vector<Texture*>& textures
 )
 {
-    if (uniformBuffers.empty()) {
+    if (uniformBuffers.empty() || textures.empty()) {
         throw std::runtime_error(
-            "No uniform buffers provided!"
+            "Missing uniform buffers or material textures!"
         );
+    }
+
+    for (const auto* buffer : uniformBuffers) {
+        if (!buffer) {
+            throw std::runtime_error("Invalid uniform buffer!");
+        }
+    }
+
+    for (const auto* texture : textures) {
+        if (!texture) {
+            throw std::runtime_error("Invalid material texture!");
+        }
     }
 
     const auto& device = logicalDevice.getHandle();
 
-    const uint32_t count =
+    const uint32_t frameCount =
         static_cast<uint32_t>(uniformBuffers.size());
+
+    materialCount =
+        static_cast<uint32_t>(textures.size());
+
+    const uint32_t setCount =
+        frameCount * materialCount;
 
     // Descriptor pool
 
     const std::array poolSizes{
         vk::DescriptorPoolSize{
             .type = vk::DescriptorType::eUniformBuffer,
-            .descriptorCount = count
+            .descriptorCount = setCount
         },
         vk::DescriptorPoolSize{
             .type = vk::DescriptorType::eCombinedImageSampler,
-            .descriptorCount = count
+            .descriptorCount = setCount
         }
     };
 
     const vk::DescriptorPoolCreateInfo poolInfo{
         .flags = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
-        .maxSets = count,
+        .maxSets = setCount,
         .poolSizeCount =
             static_cast<uint32_t>(poolSizes.size()),
         .pPoolSizes = poolSizes.data()
@@ -54,13 +72,13 @@ DescriptorResources::DescriptorResources(
     // Allocate descriptor sets
 
     std::vector<vk::DescriptorSetLayout> layouts(
-        count,
+        setCount,
         *pipeline.getDescriptorSetLayout()
     );
 
     const vk::DescriptorSetAllocateInfo allocationInfo{
         .descriptorPool = *pool,
-        .descriptorSetCount = count,
+        .descriptorSetCount = setCount,
         .pSetLayouts = layouts.data()
     };
 
@@ -68,72 +86,75 @@ DescriptorResources::DescriptorResources(
         allocationInfo
     );
 
-    // Descriptor information
+    // Prepare descriptor writes
 
     std::vector<vk::DescriptorBufferInfo> bufferInfos;
     std::vector<vk::DescriptorImageInfo> imageInfos;
     std::vector<vk::WriteDescriptorSet> writes;
 
-    bufferInfos.reserve(count);
-    imageInfos.reserve(count);
-    writes.reserve(count * 2);
+    bufferInfos.reserve(setCount);
+    imageInfos.reserve(setCount);
+    writes.reserve(setCount * 2);
 
-    for (uint32_t i = 0; i < count; ++i) {
-        if (!uniformBuffers[i]) {
-            throw std::runtime_error(
-                "Invalid uniform buffer!"
-            );
-        }
+    for (uint32_t frame = 0; frame < frameCount; ++frame) {
+        for (uint32_t material = 0;
+             material < materialCount;
+             ++material)
+        {
+            const uint32_t setIndex =
+                frame * materialCount + material;
 
-        bufferInfos.emplace_back(
-            vk::DescriptorBufferInfo{
-                .buffer = *uniformBuffers[i]->getHandle(),
+            bufferInfos.push_back({
+                .buffer = *uniformBuffers[frame]->getHandle(),
                 .offset = 0,
                 .range = sizeof(UniformBufferObject)
-            }
-        );
+            });
 
-        imageInfos.emplace_back(
-            vk::DescriptorImageInfo{
-                .sampler = *texture.getSampler(),
-                .imageView = *texture.getImageView(),
+            imageInfos.push_back({
+                .sampler = *textures[material]->getSampler(),
+                .imageView = *textures[material]->getImageView(),
                 .imageLayout =
                     vk::ImageLayout::eShaderReadOnlyOptimal
-            }
-        );
+            });
 
-        writes.emplace_back(
-            vk::WriteDescriptorSet{
-                .dstSet = *descriptorSets[i],
+            writes.push_back({
+                .dstSet = *descriptorSets[setIndex],
                 .dstBinding = 0,
                 .dstArrayElement = 0,
                 .descriptorCount = 1,
                 .descriptorType =
                     vk::DescriptorType::eUniformBuffer,
                 .pBufferInfo = &bufferInfos.back()
-            }
-        );
+            });
 
-        writes.emplace_back(
-            vk::WriteDescriptorSet{
-                .dstSet = *descriptorSets[i],
+            writes.push_back({
+                .dstSet = *descriptorSets[setIndex],
                 .dstBinding = 1,
                 .dstArrayElement = 0,
                 .descriptorCount = 1,
                 .descriptorType =
                     vk::DescriptorType::eCombinedImageSampler,
                 .pImageInfo = &imageInfos.back()
-            }
-        );
+            });
+        }
     }
 
     device.updateDescriptorSets(writes, {});
 }
 
 const vk::raii::DescriptorSet&
-DescriptorResources::getSet(uint32_t frame) const
+DescriptorResources::getSet(
+    uint32_t frame,
+    uint32_t material
+) const
 {
-    return descriptorSets.at(frame);
+    if (material >= materialCount) {
+        throw std::out_of_range("Invalid material index!");
+    }
+
+    return descriptorSets.at(
+        frame * materialCount + material
+    );
 }
 
 }
