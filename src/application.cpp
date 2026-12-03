@@ -5,6 +5,8 @@
 #include <inspecta/core/physical_device.hpp>
 #include <inspecta/core/logical_device.hpp>
 #include <inspecta/renderer/swapchain.hpp>
+#include <inspecta/renderer/depth_resources.hpp>
+#include <inspecta/renderer/graphics_pipeline.hpp>
 
 #include <iostream>
 #include <memory>
@@ -71,6 +73,25 @@ void Application::initialize()
         << "x"
         << swapchain->getExtent().height
         << '\n';
+
+    depthResources = std::make_unique<DepthResources>(
+        *physicalDevice,
+        *logicalDevice,
+        *swapchain
+    );
+
+    std::cout
+        << "Depth format: "
+        << vk::to_string(depthResources->getFormat())
+        << '\n';
+
+    graphicsPipeline = std::make_unique<GraphicsPipeline>(
+        *logicalDevice,
+        *physicalDevice,
+        *swapchain
+    );
+
+    std::cout << "Graphics pipeline created successfully!\n";
 }
 
 void Application::mainLoop()

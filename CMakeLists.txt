@@ -98,6 +98,11 @@ add_executable(inspecta
     src/core/logical_device.cpp
 
     src/renderer/swapchain.cpp
+    src/renderer/depth_resources.cpp
+    src/renderer/graphics_pipeline.cpp
+    src/renderer/buffer.cpp
+    src/renderer/vertex_buffer.cpp
+    src/renderer/index_buffer.cpp
 )
 
 target_compile_definitions(inspecta PRIVATE
