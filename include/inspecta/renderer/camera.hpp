@@ -2,7 +2,6 @@
 #define INSPECTA_RENDERER_CAMERA_HPP
 
 #include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
 
 struct GLFWwindow;
 
@@ -12,7 +11,7 @@ class Camera {
 public:
     Camera() = default;
 
-    void update(GLFWwindow* window, double scrollOffset);
+    void update(GLFWwindow* window, double scrollOffset, float deltaTime);
 
     glm::mat4 getViewMatrix() const;
 
@@ -28,9 +27,15 @@ private:
 
     bool firstMouse {true};
     bool rotating {false};
+    bool panning {false};
 
-    static constexpr float mouseSensitivity = 0.005f;
-    static constexpr float zoomSensitivity = 0.12f;
+    float movementSpeed {3.0f};
+    float mouseSensitivity {0.005f};
+    float zoomSensitivity {0.12f};
+    float panSensitivity {0.0025f};
+
+    static constexpr float MIN_DISTANCE = 1.0f;
+    static constexpr float MAX_DISTANCE = 30.0f;
 };
 
 }

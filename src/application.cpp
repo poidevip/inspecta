@@ -290,9 +290,19 @@ void Application::drawFrame()
         glm::vec3(0.0f, 0.0f, 1.0f)
     );
 
+    const auto frameTime = std::chrono::steady_clock::now();
+
+    const float deltaTime =
+        std::chrono::duration<float>(
+            frameTime - lastFrameTime
+        ).count();
+
+    lastFrameTime = frameTime;
+
     camera.update(
         window.getHandle(),
-        window.consumeScrollOffset()
+        window.consumeScrollOffset(),
+        deltaTime
     );
 
     ubo.view = camera.getViewMatrix();

@@ -1,4 +1,3 @@
-
 #include <inspecta/renderer/camera.hpp>
 
 #include <GLFW/glfw3.h>
@@ -10,37 +9,87 @@
 
 namespace inspecta {
 
-void Camera::update(GLFWwindow* window, double scrollOffset)
+void Camera::update(
+    GLFWwindow* window,
+    double scrollOffset,
+    float deltaTime
+)
 {
-    // Mouse orbit
+    // Keep movement stable if a frame takes unusually long.
+    deltaTime = std::clamp(deltaTime, 0.0f, 0.05f);
 
-    const bool mousePressed =
+    // --------------------------------------------------
+    // Mouse orbit and panning
+    // --------------------------------------------------
+
+    const bool leftPressed =
         glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT)
         == GLFW_PRESS;
 
-    if (mousePressed) {
+    const bool rightPressed =
+        glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT)
+        == GLFW_PRESS;
+
+    const bool orbiting = leftPressed;
+    const bool panningNow = !leftPressed && rightPressed;
+
+    if (orbiting || panningNow) {
         double mouseX = 0.0;
         double mouseY = 0.0;
 
         glfwGetCursorPos(window, &mouseX, &mouseY);
 
-        if (firstMouse || !rotating) {
+        // Reset mouse position when changing interaction modes.
+        if (firstMouse ||
+            orbiting != rotating ||
+            panningNow != panning)
+        {
             lastMouseX = mouseX;
             lastMouseY = mouseY;
             firstMouse = false;
         }
         else {
-            const double deltaX = mouseX - lastMouseX;
-            const double deltaY = mouseY - lastMouseY;
+            const float deltaX =
+                static_cast<float>(mouseX - lastMouseX);
 
-            yaw -= static_cast<float>(deltaX) * mouseSensitivity;
-            pitch -= static_cast<float>(deltaY) * mouseSensitivity;
+            const float deltaY =
+                static_cast<float>(mouseY - lastMouseY);
 
-            pitch = std::clamp(
-                pitch,
-                glm::radians(-89.0f),
-                glm::radians(89.0f)
-            );
+            if (orbiting) {
+                yaw -= deltaX * mouseSensitivity;
+                pitch -= deltaY * mouseSensitivity;
+
+                pitch = std::clamp(
+                    pitch,
+                    glm::radians(-89.0f),
+                    glm::radians(89.0f)
+                );
+            }
+            else if (panningNow) {
+                const glm::vec3 right{
+                    -std::sin(yaw),
+                    std::cos(yaw),
+                    0.0f
+                };
+
+                const glm::vec3 forward{
+                    -std::cos(yaw),
+                    -std::sin(yaw),
+                    0.0f
+                };
+
+                const glm::vec3 cameraUp{
+                    std::cos(yaw) * std::sin(pitch),
+                    std::sin(yaw) * std::sin(pitch),
+                    std::cos(pitch)
+                };
+
+                const float panSpeed =
+                    distance * panSensitivity;
+
+                target -= right * deltaX * panSpeed;
+                target += cameraUp * deltaY * panSpeed;
+            }
 
             lastMouseX = mouseX;
             lastMouseY = mouseY;
@@ -50,15 +99,70 @@ void Camera::update(GLFWwindow* window, double scrollOffset)
         firstMouse = true;
     }
 
-    rotating = mousePressed;
+    rotating = orbiting;
+    panning = panningNow;
 
+    // --------------------------------------------------
+    // Keyboard movement (AZERTY)
+    // --------------------------------------------------
+
+    const glm::vec3 forward{
+        -std::cos(yaw),
+        -std::sin(yaw),
+        0.0f
+    };
+
+    const glm::vec3 right{
+        -std::sin(yaw),
+        std::cos(yaw),
+        0.0f
+    };
+
+    glm::vec3 movement{0.0f};
+
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
+        movement += forward;
+    }
+
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
+        movement -= forward;
+    }
+
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
+        movement += right;
+    }
+
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
+        movement -= right;
+    }
+
+    if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS) {
+        movement.z += 1.0f;
+    }
+
+    if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS) {
+        movement.z -= 1.0f;
+    }
+
+    if (glm::length(movement) > 0.0f) {
+        movement = glm::normalize(movement);
+
+        target += movement * movementSpeed * deltaTime;
+    }
+
+    // --------------------------------------------------
     // Scroll zoom
+    // --------------------------------------------------
 
     distance *= std::exp(
         static_cast<float>(-scrollOffset) * zoomSensitivity
     );
 
-    distance = std::clamp(distance, 1.0f, 30.0f);
+    distance = std::clamp(
+        distance,
+        MIN_DISTANCE,
+        MAX_DISTANCE
+    );
 }
 
 glm::mat4 Camera::getViewMatrix() const

@@ -6,6 +6,7 @@
 
 #include <memory>
 #include <vector>
+#include <chrono>
 
 namespace inspecta {
 
@@ -56,6 +57,9 @@ class Application {
     std::unique_ptr<DescriptorResources> descriptorResources;
 
     Camera camera;
+    std::chrono::steady_clock::time_point lastFrameTime {
+        std::chrono::steady_clock::now()
+    };
 };
 
 }
