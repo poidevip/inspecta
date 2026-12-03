@@ -4,6 +4,7 @@
 #include <inspecta/window.hpp>
 
 #include <memory>
+#include <vector>
 
 namespace inspecta {
 
@@ -15,6 +16,10 @@ class Swapchain;
 class DepthResources;
 class GraphicsPipeline;
 class CommandResources;
+class Texture;
+class Model;
+class UniformBuffer;
+class DescriptorResources;
 
 class Application {
     public:
@@ -43,6 +48,10 @@ class Application {
     std::unique_ptr<DepthResources> depthResources;
     std::unique_ptr<GraphicsPipeline> graphicsPipeline;
     std::unique_ptr<CommandResources> commandResources;
+    std::unique_ptr<Model> model;
+    std::unique_ptr<Texture> texture;
+    std::vector<std::unique_ptr<UniformBuffer>> uniformBuffers;
+    std::unique_ptr<DescriptorResources> descriptorResources;
 };
 
 }

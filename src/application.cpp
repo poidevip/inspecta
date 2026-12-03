@@ -8,7 +8,15 @@
 #include <inspecta/renderer/depth_resources.hpp>
 #include <inspecta/renderer/graphics_pipeline.hpp>
 #include <inspecta/renderer/command_resources.hpp>
+#include <inspecta/renderer/model.hpp>
+#include <inspecta/renderer/texture.hpp>
+#include <inspecta/renderer/uniform_buffer.hpp>
+#include <inspecta/renderer/descriptor_resources.hpp>
 
+#include <glm/ext/matrix_clip_space.hpp>
+#include <glm/ext/matrix_transform.hpp>
+
+#include <chrono>
 #include <iostream>
 #include <memory>
 #include <limits>
@@ -104,6 +112,63 @@ void Application::initialize()
     );
 
     std::cout << "Command resources created successfully!\n";
+
+    // Model
+
+    model = std::make_unique<Model>(
+        *logicalDevice,
+        *physicalDevice,
+        "models/viking_room.obj"
+    );
+
+    std::cout << "Model loaded successfully!\n";
+
+    // Texture
+
+    texture = std::make_unique<Texture>(
+        *logicalDevice,
+        *physicalDevice,
+        "textures/viking_room.png"
+    );
+
+    std::cout << "Texture loaded successfully!\n";
+
+    // Uniform buffers
+
+    uniformBuffers.reserve(
+        CommandResources::MAX_FRAMES_IN_FLIGHT
+    );
+
+    for (uint32_t i = 0;
+        i < CommandResources::MAX_FRAMES_IN_FLIGHT;
+        ++i)
+    {
+        uniformBuffers.emplace_back(
+            std::make_unique<UniformBuffer>(
+                *logicalDevice,
+                *physicalDevice
+            )
+        );
+    }
+
+    std::cout << "Uniform buffers created successfully!\n";
+
+    // Descriptor resources
+
+    std::vector<UniformBuffer*> uniformBufferPointers;
+
+    for (const auto& uniformBuffer : uniformBuffers) {
+        uniformBufferPointers.push_back(uniformBuffer.get());
+    }
+
+    descriptorResources = std::make_unique<DescriptorResources>(
+        *logicalDevice,
+        *graphicsPipeline,
+        uniformBufferPointers,
+        *texture
+    );
+
+    std::cout << "Descriptor resources created successfully!\n";
 }
 
 void Application::mainLoop()
@@ -137,6 +202,41 @@ void Application::drawFrame()
     // Wait for the previous frame
 
     device.waitForFences(*fence, VK_TRUE, UINT64_MAX);
+
+    static const auto startTime = std::chrono::steady_clock::now();
+
+    const auto currentTime = std::chrono::steady_clock::now();
+
+    const float elapsedTime =
+        std::chrono::duration<float>(
+            currentTime - startTime
+        ).count();
+
+    UniformBufferObject ubo{};
+
+    ubo.model = glm::rotate(
+        glm::mat4(1.0f),
+        elapsedTime * glm::radians(30.0f),
+        glm::vec3(0.0f, 1.0f, 0.0f)
+    );
+
+    ubo.view = glm::lookAt(
+        glm::vec3(2.0f, 2.0f, 2.0f),
+        glm::vec3(0.0f, 0.0f, 0.0f),
+        glm::vec3(0.0f, 0.0f, 1.0f)
+    );
+
+    ubo.proj = glm::perspectiveRH_ZO(
+        glm::radians(45.0f),
+        static_cast<float>(swapchain->getExtent().width) /
+            static_cast<float>(swapchain->getExtent().height),
+        0.1f,
+        100.0f
+    );
+
+    ubo.proj[1][1] *= -1.0f;
+
+    uniformBuffers[frame]->update(ubo);
 
     // Acquire swapchain image
 
@@ -296,7 +396,44 @@ void Application::drawFrame()
         *graphicsPipeline->getHandle()
     );
 
-    // No draw call yet: vertex buffers come next.
+    // Bind descriptor set
+
+    const auto& descriptorSet =
+        descriptorResources->getSet(frame);
+
+    commandBuffer.bindDescriptorSets(
+        vk::PipelineBindPoint::eGraphics,
+        *graphicsPipeline->getLayout(),
+        0,
+        *descriptorSet,
+        {}
+    );
+
+    // Bind vertex buffer
+
+    commandBuffer.bindVertexBuffers(
+        0,
+        *model->getVertexBuffer().getHandle(),
+        vk::DeviceSize{0}
+    );
+
+    // Bind index buffer
+
+    commandBuffer.bindIndexBuffer(
+        *model->getIndexBuffer().getHandle(),
+        0,
+        vk::IndexType::eUint32
+    );
+
+    // Draw model
+
+    commandBuffer.drawIndexed(
+        model->getIndexBuffer().getIndexCount(),
+        1,
+        0,
+        0,
+        0
+    );
 
     commandBuffer.endRendering();
 
