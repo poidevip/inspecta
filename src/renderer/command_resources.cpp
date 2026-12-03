@@ -9,9 +9,16 @@ namespace inspecta {
 
 CommandResources::CommandResources(
     const LogicalDevice& logicalDevice,
-    const PhysicalDevice& physicalDevice
+    const PhysicalDevice& physicalDevice,
+    uint32_t swapchainImageCount
 )
 {
+    if (swapchainImageCount == 0) {
+        throw std::runtime_error(
+            "Swapchain has no images!"
+        );
+    }
+
     const auto& device = logicalDevice.getHandle();
 
     // Command pool
@@ -43,8 +50,10 @@ CommandResources::CommandResources(
     };
 
     imageAvailableSemaphores.reserve(MAX_FRAMES_IN_FLIGHT);
-    renderFinishedSemaphores.reserve(MAX_FRAMES_IN_FLIGHT);
+    renderFinishedSemaphores.reserve(swapchainImageCount);
     inFlightFences.reserve(MAX_FRAMES_IN_FLIGHT);
+
+    // Frame synchronization
 
     for (uint32_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
         imageAvailableSemaphores.emplace_back(
@@ -52,14 +61,18 @@ CommandResources::CommandResources(
             semaphoreInfo
         );
 
-        renderFinishedSemaphores.emplace_back(
-            device,
-            semaphoreInfo
-        );
-
         inFlightFences.emplace_back(
             device,
             fenceInfo
+        );
+    }
+
+    // Presentation synchronization: one semaphore per swapchain image
+
+    for (uint32_t i = 0; i < swapchainImageCount; ++i) {
+        renderFinishedSemaphores.emplace_back(
+            device,
+            semaphoreInfo
         );
     }
 }
@@ -86,10 +99,10 @@ CommandResources::getImageAvailableSemaphore(
 
 const vk::raii::Semaphore&
 CommandResources::getRenderFinishedSemaphore(
-    uint32_t frame
+    uint32_t imageIndex
 ) const
 {
-    return renderFinishedSemaphores.at(frame);
+    return renderFinishedSemaphores.at(imageIndex);
 }
 
 const vk::raii::Fence&

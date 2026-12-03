@@ -17,7 +17,8 @@ public:
 
     CommandResources(
         const LogicalDevice& logicalDevice,
-        const PhysicalDevice& physicalDevice
+        const PhysicalDevice& physicalDevice,
+        uint32_t swapchainImageCount
     );
 
     ~CommandResources() = default;
@@ -35,7 +36,7 @@ public:
     ) const;
 
     const vk::raii::Semaphore& getRenderFinishedSemaphore(
-        uint32_t frame
+        uint32_t imageIndex
     ) const;
 
     const vk::raii::Fence& getInFlightFence(

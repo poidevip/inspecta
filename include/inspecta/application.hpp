@@ -31,6 +31,7 @@ class Application {
 
     void initialize();
     void mainLoop();
+    void drawFrame();
 
     Window window {800, 600, "Inspecta"};
 
