@@ -4,6 +4,7 @@
 #include <inspecta/core/surface.hpp>
 #include <inspecta/core/physical_device.hpp>
 #include <inspecta/core/logical_device.hpp>
+#include <inspecta/renderer/swapchain.hpp>
 
 #include <iostream>
 #include <memory>
@@ -50,6 +51,25 @@ void Application::initialize()
         << vk::to_string(
             physicalDevice->getMaxUsableSampleCount()
         )
+        << '\n';
+
+    swapchain = std::make_unique<Swapchain>(
+        *physicalDevice,
+        *logicalDevice,
+        *surface,
+        window
+    );
+
+    std::cout
+        << "Swapchain images: "
+        << swapchain->getImages().size()
+        << '\n';
+
+    std::cout
+        << "Swapchain extent: "
+        << swapchain->getExtent().width
+        << "x"
+        << swapchain->getExtent().height
         << '\n';
 }
 

@@ -11,6 +11,7 @@ class Instance;
 class Surface;
 class PhysicalDevice;
 class LogicalDevice;
+class Swapchain;
 
 class Application {
     public:
@@ -34,6 +35,7 @@ class Application {
     std::unique_ptr<Surface> surface;
     std::unique_ptr<PhysicalDevice> physicalDevice;
     std::unique_ptr<LogicalDevice> logicalDevice;
+    std::unique_ptr<Swapchain> swapchain;
 };
 
 }

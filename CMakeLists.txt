@@ -96,6 +96,8 @@ add_executable(inspecta
     src/core/surface.cpp
     src/core/physical_device.cpp
     src/core/logical_device.cpp
+
+    src/renderer/swapchain.cpp
 )
 
 target_compile_definitions(inspecta PRIVATE
