@@ -9,6 +9,19 @@
 
 namespace inspecta {
 
+void Camera::reset() noexcept
+{
+    target = glm::vec3(0.0f, 0.0f, 0.0f);
+
+    yaw = glm::radians(45.0f);
+    pitch = glm::radians(35.0f);
+    distance = 4.5f;
+
+    firstMouse = true;
+    rotating = false;
+    panning = false;
+}
+
 void Camera::update(
     GLFWwindow* window,
     double scrollOffset,
@@ -21,6 +34,15 @@ void Camera::update(
     // --------------------------------------------------
     // Mouse orbit and panning
     // --------------------------------------------------
+
+    const bool resetDown =
+        glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS;
+
+    if (resetDown && !resetPressed) {
+        reset();
+    }
+
+    resetPressed = resetDown;
 
     const bool leftPressed =
         glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT)

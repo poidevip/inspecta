@@ -13,6 +13,8 @@ public:
 
     void update(GLFWwindow* window, double scrollOffset, float deltaTime);
 
+    void reset() noexcept;
+
     glm::mat4 getViewMatrix() const;
 
 private:
@@ -36,6 +38,8 @@ private:
 
     static constexpr float MIN_DISTANCE = 1.0f;
     static constexpr float MAX_DISTANCE = 30.0f;
+
+    bool resetPressed {false};
 };
 
 }
