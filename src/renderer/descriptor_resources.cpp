@@ -42,6 +42,7 @@ DescriptorResources::DescriptorResources(
     };
 
     const vk::DescriptorPoolCreateInfo poolInfo{
+        .flags = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
         .maxSets = count,
         .poolSizeCount =
             static_cast<uint32_t>(poolSizes.size()),

@@ -16,6 +16,8 @@
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>
 
+#include <GLFW/glfw3.h>
+
 #include <chrono>
 #include <iostream>
 #include <memory>
@@ -171,6 +173,74 @@ void Application::initialize()
     std::cout << "Descriptor resources created successfully!\n";
 }
 
+void Application::recreateSwapchain()
+{
+    int width = 0;
+    int height = 0;
+
+    glfwGetFramebufferSize(
+        window.getHandle(),
+        &width,
+        &height
+    );
+
+    // A minimized window can have a zero-sized framebuffer.
+    while (width == 0 || height == 0) {
+        window.waitEvents();
+
+        glfwGetFramebufferSize(
+            window.getHandle(),
+            &width,
+            &height
+        );
+    }
+
+    logicalDevice->waitIdle();
+
+    // Destroy resources depending on the old swapchain.
+    commandResources.reset();
+    graphicsPipeline.reset();
+    depthResources.reset();
+    swapchain.reset();
+
+    // Create the new swapchain.
+    swapchain = std::make_unique<Swapchain>(
+        *physicalDevice,
+        *logicalDevice,
+        *surface,
+        window
+    );
+
+    depthResources = std::make_unique<DepthResources>(
+        *physicalDevice,
+        *logicalDevice,
+        *swapchain
+    );
+
+    graphicsPipeline = std::make_unique<GraphicsPipeline>(
+        *logicalDevice,
+        *physicalDevice,
+        *swapchain
+    );
+
+    commandResources = std::make_unique<CommandResources>(
+        *logicalDevice,
+        *physicalDevice,
+        static_cast<uint32_t>(
+            swapchain->getImages().size()
+        )
+    );
+
+    window.resetResized();
+
+    std::cout
+        << "Swapchain recreated: "
+        << swapchain->getExtent().width
+        << "x"
+        << swapchain->getExtent().height
+        << '\n';
+}
+
 void Application::mainLoop()
 {
     while (!window.shouldClose()) {
@@ -217,7 +287,7 @@ void Application::drawFrame()
     ubo.model = glm::rotate(
         glm::mat4(1.0f),
         elapsedTime * glm::radians(30.0f),
-        glm::vec3(0.0f, 1.0f, 0.0f)
+        glm::vec3(0.0f, 0.0f, 1.0f)
     );
 
     ubo.view = glm::lookAt(
@@ -247,8 +317,12 @@ void Application::drawFrame()
         );
 
     if (result == vk::Result::eErrorOutOfDateKHR) {
+        recreateSwapchain();
         return;
     }
+
+    const bool acquireSuboptimal =
+        result == vk::Result::eSuboptimalKHR;
 
     const auto& renderFinished =
         commandResources->getRenderFinishedSemaphore(imageIndex);
@@ -516,9 +590,19 @@ void Application::drawFrame()
         .pImageIndices = &imageIndex
     };
 
-    queue.presentKHR(presentInfo);
+    const vk::Result presentResult =
+        queue.presentKHR(presentInfo);
 
     commandResources->advanceFrame();
+
+    if (
+        presentResult == vk::Result::eErrorOutOfDateKHR ||
+        presentResult == vk::Result::eSuboptimalKHR ||
+        acquireSuboptimal ||
+        window.wasResized()
+    ) {
+        recreateSwapchain();
+    }
 }
 
 }

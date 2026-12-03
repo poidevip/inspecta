@@ -37,6 +37,7 @@ class Application {
     void initialize();
     void mainLoop();
     void drawFrame();
+    void recreateSwapchain();
 
     Window window {800, 600, "Inspecta"};
 
