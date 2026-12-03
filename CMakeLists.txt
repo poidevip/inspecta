@@ -110,6 +110,7 @@ add_executable(inspecta
     src/renderer/texture.cpp
     src/renderer/uniform_buffer.cpp
     src/renderer/descriptor_resources.cpp
+    src/renderer/camera.cpp
 )
 
 target_compile_definitions(inspecta PRIVATE

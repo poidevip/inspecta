@@ -31,6 +31,7 @@ Window::Window(uint32_t width, uint32_t height, const char* title)
 
     glfwSetWindowUserPointer(handle, this);
     glfwSetFramebufferSizeCallback(handle, framebufferResizeCallback);
+    glfwSetScrollCallback(handle, scrollCallback);
 }
 
 Window::~Window()
@@ -79,6 +80,26 @@ void Window::framebufferResizeCallback(GLFWwindow* window, int, int)
     );
 
     instance->framebufferResized = true;
+}
+
+double Window::consumeScrollOffset() noexcept
+{
+    const double result = scrollOffset;
+    scrollOffset = 0.0;
+    return result;
+}
+
+void Window::scrollCallback(
+    GLFWwindow* window,
+    double,
+    double yOffset
+)
+{
+    auto* instance = static_cast<Window*>(
+        glfwGetWindowUserPointer(window)
+    );
+
+    instance->scrollOffset += yOffset;
 }
 
 }

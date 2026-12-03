@@ -290,11 +290,12 @@ void Application::drawFrame()
         glm::vec3(0.0f, 0.0f, 1.0f)
     );
 
-    ubo.view = glm::lookAt(
-        glm::vec3(2.0f, 2.0f, 2.0f),
-        glm::vec3(0.0f, 0.0f, 0.0f),
-        glm::vec3(0.0f, 0.0f, 1.0f)
+    camera.update(
+        window.getHandle(),
+        window.consumeScrollOffset()
     );
+
+    ubo.view = camera.getViewMatrix();
 
     ubo.proj = glm::perspectiveRH_ZO(
         glm::radians(45.0f),

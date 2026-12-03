@@ -26,9 +26,19 @@ class Window {
     bool wasResized() const noexcept;
     void resetResized() noexcept;
 
+    double consumeScrollOffset() noexcept;
+
     private:
 
     static void framebufferResizeCallback(GLFWwindow* window, int width, int height);
+
+    static void scrollCallback(
+        GLFWwindow* window,
+        double xOffset,
+        double yOffset
+    );
+
+double scrollOffset {0.0};
 
     GLFWwindow* handle {nullptr};
 

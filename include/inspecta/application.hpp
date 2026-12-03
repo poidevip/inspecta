@@ -2,6 +2,7 @@
 #define INSPECTA_APPLICATION_HPP
 
 #include <inspecta/window.hpp>
+#include <inspecta/renderer/camera.hpp>
 
 #include <memory>
 #include <vector>
@@ -53,6 +54,8 @@ class Application {
     std::unique_ptr<Texture> texture;
     std::vector<std::unique_ptr<UniformBuffer>> uniformBuffers;
     std::unique_ptr<DescriptorResources> descriptorResources;
+
+    Camera camera;
 };
 
 }
